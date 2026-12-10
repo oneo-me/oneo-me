@@ -1,4 +1,5 @@
-// Renders the profile README's hero, assets/hero.svg, in the style of oneo.me.
+// Renders the profile README's hero in the style of oneo.me: assets/hero.svg in the site's dark colors
+// and assets/hero-light.svg in light ones. The README picks the one matching the reader's GitHub theme.
 // Text is converted to vector paths with the site's fonts, so GitHub shows it identically everywhere.
 // Run: cd scripts && bun install && bun run render
 import opentype from "opentype.js";
@@ -15,7 +16,7 @@ const monoBold = await font("jetbrains-mono/files/jetbrains-mono-latin-700-norma
 const display = await font("space-grotesk/files/space-grotesk-latin-700-normal.woff");
 const displayMedium = await font("space-grotesk/files/space-grotesk-latin-500-normal.woff");
 
-const C = {
+const dark = {
   void: "#07080a",
   panel: "#0e1013",
   text: "#e6e8e3",
@@ -24,7 +25,38 @@ const C = {
   acid: "#b6ff3b",
   cyan: "#38e8ff",
   pink: "#ff3d8b",
+  band: "#b6ff3b",
+  bandText: "#07080a",
+  // A sparking letter's glow and arcs.
+  spark: "#b6ff3b",
+  arc: "#e6e8e3",
+  arcCore: "#ffffff",
+  scan: "#fff",
+  vignette: 0.55,
 };
+
+/** The same roles on paper: acid darkens so it stays readable as text, while the band and the
+ * arcs, which burn on the dark letters, stay bright. */
+const light: typeof dark = {
+  void: "#f4f5f0",
+  panel: "#fcfdf9",
+  text: "#14171a",
+  mute: "#626870",
+  wire: "#d5d8d0",
+  acid: "#3d7a00",
+  cyan: "#00b4d8",
+  pink: "#ff3d8b",
+  band: "#b6ff3b",
+  bandText: "#07080a",
+  spark: "#7ddb00",
+  arc: "#9aa3ab",
+  arcCore: "#ffffff",
+  scan: "#000",
+  vignette: 0.06,
+};
+
+/** The colors of the hero being drawn. */
+let C = dark;
 
 const W = 1200;
 
@@ -102,8 +134,8 @@ function blink(x: number, y: number, w: number, h: number, fill: string) {
 function backdrop(id: string, w: number, h: number) {
   return `<defs>
 <pattern id="${id}-dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="1" fill="${C.mute}" opacity="0.22"/></pattern>
-<pattern id="${id}-scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="#fff" opacity="0.025"/></pattern>
-<radialGradient id="${id}-vignette" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.55"/></radialGradient>
+<pattern id="${id}-scan" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="1" fill="${C.scan}" opacity="0.025"/></pattern>
+<radialGradient id="${id}-vignette" cx="50%" cy="50%" r="75%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${C.vignette}"/></radialGradient>
 <clipPath id="${id}-frame"><rect width="${w}" height="${h}" rx="14"/></clipPath>
 </defs>
 <g clip-path="url(#${id}-frame)">
@@ -157,9 +189,10 @@ function random(seed: number) {
 
 type Lamp = "head" | "tail";
 type LampKey = { t: number; level: number; glow: number };
-type Bolt = { lamp: Lamp; from: number; span: number; start: number; end: number; tint: string };
+type Tint = "spark" | "cyan" | "arc";
+type Bolt = { lamp: Lamp; from: number; span: number; start: number; end: number; tint: Tint };
 
-const BOLT_TINTS = [C.acid, C.acid, C.acid, C.cyan, C.text];
+const BOLT_TINTS: Tint[] = ["spark", "spark", "spark", "cyan", "arc"];
 
 /**
  * Plays the site's MorphTitle once, ahead of time: the outer O's of the wordmark flicker like failing
@@ -359,8 +392,8 @@ function arcs(bolts: Bolt[], o: ReturnType<typeof filament>, duration: number, r
     // One animated shape, drawn twice: a glowing colored stroke and a thin white core.
     const ref = `arc-${(arcCount++).toString(36)}`;
     body += `<defs><path id="${ref}" d="M0 0">${track("d", points, duration)}</path></defs>`;
-    body += `<use href="#${ref}" fill="none" stroke="${tint}" stroke-width="${Math.max(0.8, o.thick / 28).toFixed(2)}" filter="url(#arc-glow)"/>`;
-    body += `<use href="#${ref}" fill="none" stroke="#ffffff" stroke-width="${Math.max(0.5, o.thick / 70).toFixed(2)}"/>`;
+    body += `<use href="#${ref}" fill="none" stroke="${C[tint]}" stroke-width="${Math.max(0.8, o.thick / 28).toFixed(2)}" filter="url(#arc-glow)"/>`;
+    body += `<use href="#${ref}" fill="none" stroke="${C.arcCore}" stroke-width="${Math.max(0.5, o.thick / 70).toFixed(2)}"/>`;
   }
   return body;
 }
@@ -375,7 +408,7 @@ function wordmark(id: string, word: string, x: number, baseline: number, size: n
   const thick = filament(glyphs[0]!).thick;
 
   let body = `<defs>
-<filter id="${id}-spark" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="${(size * 0.025).toFixed(1)}" result="near"/><feFlood flood-color="${C.acid}" flood-opacity="0.8"/><feComposite in2="near" operator="in" result="a"/><feGaussianBlur in="SourceAlpha" stdDeviation="${(size * 0.125).toFixed(1)}" result="far"/><feFlood flood-color="${C.acid}" flood-opacity="0.4"/><feComposite in2="far" operator="in" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="a"/></feMerge></filter>
+<filter id="${id}-spark" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation="${(size * 0.025).toFixed(1)}" result="near"/><feFlood flood-color="${C.spark}" flood-opacity="0.8"/><feComposite in2="near" operator="in" result="a"/><feGaussianBlur in="SourceAlpha" stdDeviation="${(size * 0.125).toFixed(1)}" result="far"/><feFlood flood-color="${C.spark}" flood-opacity="0.4"/><feComposite in2="far" operator="in" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="a"/></feMerge></filter>
 <filter id="arc-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${(thick * 0.17).toFixed(1)}" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>`;
   const letters = glyphs.map((glyph, i) => {
@@ -388,7 +421,7 @@ function wordmark(id: string, word: string, x: number, baseline: number, size: n
     const level = (k: LampKey) => ({ t: k.t, value: String(Math.round(k.level * 100) / 100) });
     // The letter's green glow while it sparks, then the letter itself, lit by its level and
     // turning into a hollow gray outline as it dies.
-    body += `<path d="${d}" fill="${C.acid}" filter="url(#${id}-spark)" opacity="0">${track("opacity", keys[lamp].map((k) => ({ t: k.t, value: String(k.glow) })), duration)}</path>`;
+    body += `<path d="${d}" fill="${C.spark}" filter="url(#${id}-spark)" opacity="0">${track("opacity", keys[lamp].map((k) => ({ t: k.t, value: String(k.glow) })), duration)}</path>`;
     body += `<path d="${d}" fill="${C.text}" stroke="${C.mute}" stroke-width="${(size * 0.012).toFixed(1)}" stroke-opacity="0">${track("fill-opacity", keys[lamp].map(level), duration)}${track("stroke-opacity", keys[lamp].map((k) => ({ t: k.t, value: String(Math.round(0.45 * (1 - k.level) * 100) / 100) })), duration)}</path>`;
     sparks += arcs(bolts.filter((bolt) => bolt.lamp === lamp), filament(glyph), duration, rnd);
     return { d, dim: track("opacity", keys[lamp].map(level), duration) };
@@ -399,11 +432,13 @@ function wordmark(id: string, word: string, x: number, baseline: number, size: n
 
 // ---------- tiles ----------
 
-function hero() {
+function hero(colors: typeof dark) {
+  C = colors;
+  arcCount = 0;
   const h = 640;
   const id = "hero";
   let body = backdrop(id, W, h);
-  body += `<radialGradient id="glow" cx="78%" cy="45%" r="35%"><stop offset="0" stop-color="${C.acid}" stop-opacity="0.08"/><stop offset="1" stop-color="${C.acid}" stop-opacity="0"/></radialGradient><rect width="${W}" height="${h}" fill="url(#glow)"/>`;
+  body += `<radialGradient id="glow" cx="78%" cy="45%" r="35%"><stop offset="0" stop-color="${C.spark}" stop-opacity="0.08"/><stop offset="1" stop-color="${C.spark}" stop-opacity="0"/></radialGradient><rect width="${W}" height="${h}" fill="url(#glow)"/>`;
 
   // Top bar.
   body += chevron(48, 50, 13, C.acid);
@@ -479,14 +514,14 @@ function hero() {
   let cursor = 0;
   for (let copy = 0; copy < 2; copy++) {
     for (const item of items) {
-      row += text(monoBold, item, cursor, 0, 17, C.void);
+      row += text(monoBold, item, cursor, 0, 17, C.bandText);
       cursor += width(monoBold, item, 17) + 22;
-      row += sparkle(cursor, -6, 6, C.void);
+      row += sparkle(cursor, -6, 6, C.bandText);
       cursor += 28;
     }
   }
   const half = cursor / 2;
-  body += `<g transform="rotate(-2 600 ${h - 46})"><rect x="-40" y="${h - 70}" width="${W + 80}" height="48" fill="${C.acid}"/>
+  body += `<g transform="rotate(-2 600 ${h - 46})"><rect x="-40" y="${h - 70}" width="${W + 80}" height="48" fill="${C.band}"/>
 <g transform="translate(0 ${h - 40})"><g><animateTransform attributeName="transform" type="translate" from="0 0" to="${-half} 0" dur="30s" repeatCount="indefinite"/>${row}</g></g></g>`;
 
   body += backdropEnd(id, W, h);
@@ -495,7 +530,8 @@ function hero() {
 
 // ---------- write ----------
 
-const out = ROOT + "assets/hero.svg";
-const content = hero();
-await Bun.write(out, content);
-console.log(`assets/hero.svg ${(content.length / 1024).toFixed(0)} KB`);
+for (const [file, colors] of [["assets/hero.svg", dark], ["assets/hero-light.svg", light]] as const) {
+  const content = hero(colors);
+  await Bun.write(ROOT + file, content);
+  console.log(`${file} ${(content.length / 1024).toFixed(0)} KB`);
+}
