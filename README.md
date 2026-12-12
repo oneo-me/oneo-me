@@ -1,2 +1,2 @@
 <!-- assets/hero.svg and assets/hero-light.svg come from scripts/render.ts: cd scripts && bun install && bun run render. Keep its copy in sync with oneo-me/oneo-me-blog (source/content/site.yaml). -->
-<a href="https://oneo.me/"><picture><source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg"><img src="assets/hero.svg" width="100%" alt="ONEO — designer turned developer in Shanghai. I make native apps, and the frameworks underneath them."></picture></a>
+<a href="https://oneo.me/"><picture><source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg"><img src="assets/hero.svg" width="100%" alt="ONEO — independent developer in Shanghai. I make native apps, and the frameworks underneath them."></picture></a>
