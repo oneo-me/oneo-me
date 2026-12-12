@@ -58,7 +58,7 @@ const light: typeof dark = {
 /** The colors of the hero being drawn. */
 let C = dark;
 
-const W = 1200;
+const W = 900;
 
 // ---------- drawing helpers ----------
 
@@ -435,10 +435,8 @@ function wordmark(id: string, word: string, x: number, baseline: number, size: n
 function hero(colors: typeof dark) {
   C = colors;
   arcCount = 0;
-  const h = 640;
   const id = "hero";
-  let body = backdrop(id, W, h);
-  body += `<radialGradient id="glow" cx="78%" cy="45%" r="35%"><stop offset="0" stop-color="${C.spark}" stop-opacity="0.08"/><stop offset="1" stop-color="${C.spark}" stop-opacity="0"/></radialGradient><rect width="${W}" height="${h}" fill="url(#glow)"/>`;
+  let body = "";
 
   // Top bar.
   body += chevron(48, 50, 13, C.acid);
@@ -448,65 +446,100 @@ function hero(colors: typeof dark) {
   body += `<rect x="0" y="76" width="${W}" height="1" fill="${C.wire}"/>`;
 
   // Status line.
-  body += `<circle cx="54" cy="127" r="5" fill="${C.acid}"/><circle cx="54" cy="127" r="5" fill="${C.acid}"><animate attributeName="r" values="5;13" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;0" dur="1.4s" repeatCount="indefinite"/></circle>`;
-  body += text(mono, "online", 70, 132, 15, C.acid);
-  body += text(mono, "// designer turned developer  // shanghai  // go + typescript + rust", 70 + width(mono, "online  ", 15), 132, 15, C.mute);
+  body += `<circle cx="54" cy="137" r="5" fill="${C.acid}"/><circle cx="54" cy="137" r="5" fill="${C.acid}"><animate attributeName="r" values="5;13" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.7;0" dur="1.4s" repeatCount="indefinite"/></circle>`;
+  body += text(mono, "online", 70, 142, 15, C.acid);
+  body += text(mono, "// independent developer  // shanghai  // go + typescript + rust", 70 + width(mono, "online  ", 15), 142, 15, C.mute);
 
   // Wordmark.
-  const size = 232;
-  const baseline = 352;
-  body += wordmark(id, "ONEO", 40, baseline, size);
+  const size = 316;
+  const baseline = 430;
+  body += wordmark(id, "ONEO", 36, baseline, size);
 
   // Greeting and intro.
-  body += text(displayMedium, "Hi, I’m ONEO.", 48, 430, 32, C.text);
-  body += text(displayMedium, "I make native apps,", 48 + width(displayMedium, "Hi, I’m ONEO. ", 32), 430, 32, C.acid);
-  body += text(displayMedium, "and the frameworks underneath them.", 48, 472, 32, C.acid);
-  const intro = wrap(mono, "Designer turned developer. I build native UI in Go, keep data in plain local files, and make tools that work alongside coding agents.", 14, 560);
-  intro.forEach((line, i) => (body += text(mono, line, 48, 520 + i * 24, 14, C.mute)));
+  body += text(displayMedium, "Hi, I’m ONEO.", 48, 520, 40, C.text);
+  body += text(displayMedium, "I make native apps,", 48 + width(displayMedium, "Hi, I’m ONEO. ", 40), 520, 40, C.acid);
+  body += text(displayMedium, "and the frameworks underneath them.", 48, 574, 40, C.acid);
+  const intro = wrap(mono, "Designer turned developer. Most of what I build starts as something I need myself; when it works well enough, I ship it and open the source.", 16, W - 96);
+  intro.forEach((line, i) => (body += text(mono, line, 48, 630 + i * 28, 16, C.mute)));
+  let y = 630 + (intro.length - 1) * 28 + 52;
 
-  // Terminal with typed lines.
-  const tx = 690;
-  const ty = 150;
+  // Beliefs, one row each: number, title, and what it means.
+  const beliefs = [
+    ["Native, not wrapped", "Real windows, real controls, and apps that open before you finish clicking."],
+    ["Your files stay yours", "Data lives as plain files on your own disk, readable long after my app is gone."],
+    ["Made for working with agents", "Coding agents are part of how I work now, so my tools let them in instead of walling them off."],
+  ] as const;
+  const textX = 360;
+  beliefs.forEach(([title, note], i) => {
+    body += `<rect x="48" y="${y}" width="${W - 96}" height="1" fill="${C.wire}"/>`;
+    const titles = wrap(displayMedium, title, 22, textX - 96 - 24);
+    const notes = wrap(mono, note, 14, W - 48 - textX);
+    body += text(mono, `0${i + 1}`, 48, y + 36, 14, C.acid);
+    titles.forEach((line, k) => (body += text(displayMedium, line, 88, y + 38 + k * 28, 22, C.text)));
+    notes.forEach((line, k) => (body += text(mono, line, textX, y + 36 + k * 24, 14, C.mute)));
+    y += Math.max(38 + (titles.length - 1) * 28, 36 + (notes.length - 1) * 24) + 30;
+  });
+  body += `<rect x="48" y="${y}" width="${W - 96}" height="1" fill="${C.wire}"/>`;
+
+  // Terminal listing the projects, typed out line by line.
+  const projects = [
+    ["nsgo", "native UI engine with a Go backend"],
+    ["hando", "send files to nearby devices over LocalSend"],
+    ["umapp", "Umami analytics in the menu bar and on iPhone"],
+    ["agio", "the agent core of NSGo apps"],
+    ["scenra", "design apps by talking to an AI assistant"],
+    ["onevra", "native desktop UI components for Go"],
+    ["onegit", "many Git repositories in one window"],
+    ["neohm", "Home Assistant devices in the menu bar"],
+    ["locus", "local-first Markdown notebook"],
+    ["manta", "UI toolkit and MVVM framework for Avalonia"],
+    ["smile-icons", "file and folder icons for VS Code and Zed"],
+  ] as const;
+  const fs = 15;
+  const ch = width(mono, "a", fs);
+  const lead = 30;
+  const tx = 48;
+  const ty = y + 44;
   const tw = W - 48 - tx;
-  const th = 340;
+  const th = 34 + 30 + (projects.length + 2) * lead + 8;
   body += `<rect x="${tx}" y="${ty}" width="${tw}" height="${th}" fill="${C.panel}" stroke="${C.wire}"/>`;
   body += `<rect x="${tx}" y="${ty}" width="${tw}" height="34" fill="${C.panel}" stroke="${C.wire}"/>`;
-  body += text(mono, "oneo@shanghai: ~", tx + 16, ty + 22, 12, C.mute);
-  body += textEnd(mono, "zsh — 80×24", tx + tw - 16, ty + 22, 12, C.mute);
-  const lines: { s: string; command?: boolean }[] = [
-    { s: "whoami", command: true },
-    { s: "oneo — designer turned developer @ shanghai" },
-    { s: "cat mission.txt", command: true },
-    { s: "I make native apps, and the frameworks" },
-    { s: "underneath them." },
-    { s: "ls ~/projects", command: true },
-    { s: "nsgo hando umapp agio scenra onevra onegit" },
-    { s: "neohm manta smile-icons locus" },
-  ];
-  const size14 = 14;
-  const ch = width(mono, "a", size14);
+  body += text(mono, "oneo@shanghai: ~", tx + 16, ty + 22, 13, C.mute);
+  body += textEnd(mono, "zsh — 80×24", tx + tw - 16, ty + 22, 13, C.mute);
+  const x = tx + 24;
+  const nameWidth = 15;
   let delay = 0.6;
-  lines.forEach((line, i) => {
-    const y = ty + 70 + i * 28;
-    const x = tx + 20;
-    if (line.command) body += text(mono, "$", x, y, size14, C.acid);
-    const sx = line.command ? x + ch * 2 : x;
-    body += text(mono, line.s, sx, y, size14, line.command ? C.text : C.mute);
-    // A cover in the terminal color shrinks one character at a time, revealing the line.
-    const n = line.s.length;
-    const per = line.command ? 0.06 : 0.012;
+  // A cover in the terminal color shrinks one character at a time, revealing a line of `n` characters at `sx`.
+  const reveal = (sx: number, ly: number, n: number, per: number) => {
     const xs = Array.from({ length: n + 1 }, (_, k) => (sx + k * ch).toFixed(1)).join(";");
     const ws = Array.from({ length: n + 1 }, (_, k) => ((n - k) * ch + 4).toFixed(1)).join(";");
-    body += `<rect x="${sx}" y="${y - 18}" width="${(n * ch + 4).toFixed(1)}" height="26" fill="${C.panel}">
+    body += `<rect x="${sx}" y="${ly - 18}" width="${(n * ch + 4).toFixed(1)}" height="26" fill="${C.panel}">
 <animate attributeName="x" values="${xs}" dur="${(n * per).toFixed(2)}s" begin="${delay.toFixed(2)}s" calcMode="discrete" fill="freeze"/>
 <animate attributeName="width" values="${ws}" dur="${(n * per).toFixed(2)}s" begin="${delay.toFixed(2)}s" calcMode="discrete" fill="freeze"/></rect>`;
-    if (line.command) {
-      body += `<rect x="${x - 2}" y="${y - 18}" width="${ch + 4}" height="26" fill="${C.panel}"><animate attributeName="opacity" values="1;0" dur="0.01s" begin="${(delay - 0.2).toFixed(2)}s" fill="freeze"/></rect>`;
-    }
-    delay += n * per + (line.command ? 0.35 : 0.15);
-  });
-  const caretY = ty + 70 + lines.length * 28;
-  body += `<g opacity="0"><animate attributeName="opacity" values="0;1" dur="0.01s" begin="${delay.toFixed(2)}s" fill="freeze"/>${text(mono, "$", tx + 20, caretY, size14, C.acid)}${blink(tx + 20 + ch * 2, caretY - 14, 9, 18, C.acid)}</g>`;
+    delay += n * per;
+  };
+  let ly = ty + 34 + 42;
+  const command = "ls ~/projects";
+  body += text(mono, "$", x, ly, fs, C.acid);
+  body += text(mono, command, x + ch * 2, ly, fs, C.text);
+  body += `<rect x="${x - 2}" y="${ly - 18}" width="${ch + 4}" height="26" fill="${C.panel}"><animate attributeName="opacity" values="1;0" dur="0.01s" begin="${(delay - 0.2).toFixed(2)}s" fill="freeze"/></rect>`;
+  reveal(x + ch * 2, ly, command.length, 0.06);
+  delay += 0.35;
+  for (const [name, note] of projects) {
+    ly += lead;
+    body += text(mono, `${name}/`, x, ly, fs, C.text);
+    body += text(mono, `# ${note}`, x + ch * nameWidth, ly, fs, C.mute);
+    reveal(x, ly, nameWidth + 2 + note.length, 0.008);
+    delay += 0.08;
+  }
+  ly += lead;
+  body += `<g opacity="0"><animate attributeName="opacity" values="0;1" dur="0.01s" begin="${delay.toFixed(2)}s" fill="freeze"/>${text(mono, "$", x, ly, fs, C.acid)}${blink(x + ch * 2, ly - 15, 10, 20, C.acid)}</g>`;
+
+  const h = ty + th + 112;
+  body =
+    backdrop(id, W, h) +
+    `<radialGradient id="glow" cx="70%" cy="20%" r="45%"><stop offset="0" stop-color="${C.spark}" stop-opacity="0.08"/><stop offset="1" stop-color="${C.spark}" stop-opacity="0"/></radialGradient><rect width="${W}" height="${h}" fill="url(#glow)"/>` +
+    body;
 
   // Rotated ticker band.
   const items = ["GO", "TYPESCRIPT", "RUST", "FIGMA", "SKETCH", "SWIFT", ".NET", "MACOS", "IOS", "WINDOWS", "LINUX", "ANDROID", "WEB", "NSGO", "MCP"];
@@ -521,11 +554,11 @@ function hero(colors: typeof dark) {
     }
   }
   const half = cursor / 2;
-  body += `<g transform="rotate(-2 600 ${h - 46})"><rect x="-40" y="${h - 70}" width="${W + 80}" height="48" fill="${C.band}"/>
+  body += `<g transform="rotate(-2 ${W / 2} ${h - 46})"><rect x="-40" y="${h - 70}" width="${W + 80}" height="48" fill="${C.band}"/>
 <g transform="translate(0 ${h - 40})"><g><animateTransform attributeName="transform" type="translate" from="0 0" to="${-half} 0" dur="30s" repeatCount="indefinite"/>${row}</g></g></g>`;
 
   body += backdropEnd(id, W, h);
-  return svg(W, h, "ONEO — designer turned developer in Shanghai. I make native apps, and the frameworks underneath them.", body);
+  return svg(W, h, "ONEO — independent developer in Shanghai. I make native apps, and the frameworks underneath them.", body);
 }
 
 // ---------- write ----------
